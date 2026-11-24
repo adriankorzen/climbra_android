@@ -637,7 +637,13 @@ internal fun GarminSyncCard(state: ProfileUiState, actions: ProfileActions) {
 
 /** The account (spec 004), with the feedback form (spec 010). */
 @Composable
-internal fun AccountCard(state: ProfileUiState, fmt: Fmt, actions: ProfileActions, notificationsOn: Boolean? = null) {
+internal fun AccountCard(
+    state: ProfileUiState,
+    fmt: Fmt,
+    actions: ProfileActions,
+    notificationsOn: Boolean? = null,
+    crashReportsShown: Boolean = false,
+) {
     val account = state.account ?: return
     ProfileCard(stringResource(R.string.account_title), "profile-account") {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -685,6 +691,23 @@ internal fun AccountCard(state: ProfileUiState, fmt: Fmt, actions: ProfileAction
                 Icon(painterResource(R.drawable.ic_notifications), contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.push_profile_open), modifier = Modifier.padding(start = 8.dp))
             }
+        }
+
+        // Spec 029: a setting of the device, sent nowhere
+        if (crashReportsShown) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.crash_reports_title)) },
+                supportingContent = { Text(stringResource(R.string.crash_reports_text)) },
+                trailingContent = {
+                    Switch(
+                        checked = state.crashReports,
+                        onCheckedChange = actions::setCrashReports,
+                        modifier = Modifier.testTag("account-crash-reports"),
+                    )
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         // Spec 028

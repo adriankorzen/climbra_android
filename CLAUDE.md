@@ -116,6 +116,11 @@ them under "Backend dependencies" by number.
   `RideShareCard` / `WeekShareCard` inside `share.CardCapture` (1080 × 1350 px, light theme) and written by
   `share.ShareFiles` to `cache/shares` (the `FileProvider` `${applicationId}.files`, emptied at start). The cards only
   draw the backend's figures. Profile → `share.SharedLinksScreen` revokes links.
+- Crash reports (spec 029): Crashlytics collects only in release builds with Firebase (`AppConfig.crashReportsEnabled`);
+  the manifest keeps collection off and `crash.CrashReports` (app-scoped) applies the profile's switch
+  (`CrashReportSettings`, a device setting). No `setUserId`, custom keys or non-fatals. The Crashlytics plugin's own
+  mapping upload needs google-services, so it is off and `uploadCrashlyticsMappingRelease` (`app/build.gradle.kts`)
+  uploads R8's mapping through the Crashlytics buildtools with `climbra.firebase.appId`.
 - Packages by feature (`auth`, `profile`, `shell`, `dashboard`, `activities`, `calendar`, `coach`, …) plus `data/` (network, DTOs),
   `session/` and `ui/` (theme, shared components).
 - Theme (`ui.theme`): Material 3 colors from the web tokens in `../cyclingapp/frontend/src/styles.scss` (light + dark),

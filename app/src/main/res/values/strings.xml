@@ -843,6 +843,9 @@
     <string name="push_profile_on">On: the app tells you when the coach has answered or an import has finished.</string>
     <string name="push_profile_off">Off: turn them on in the system settings to know when the coach has answered.</string>
     <string name="push_profile_open">Notification settings</string>
+    <!-- Spec 029: crash reports -->
+    <string name="crash_reports_title">Send crash reports</string>
+    <string name="crash_reports_text">Reports of app crashes, without your account or training data, help fix them.</string>
 
     <string name="feedback_title">Send feedback</string>
     <string name="feedback_open">Send feedback</string>

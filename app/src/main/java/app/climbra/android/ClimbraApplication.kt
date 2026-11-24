@@ -1,6 +1,7 @@
 package app.climbra.android
 
 import android.app.Application
+import app.climbra.android.crash.CrashReports
 import app.climbra.android.push.PushTokens
 import app.climbra.android.share.ShareFiles
 import app.climbra.android.widget.TodayWidgetUpdates
@@ -19,6 +20,10 @@ class ClimbraApplication : Application() {
     /** Created at start, so the home screen widget follows the session and the rides (spec 027). */
     @Inject
     lateinit var todayWidgetUpdates: TodayWidgetUpdates
+
+    /** Created at start, after Firebase: turns the crash reports on or off from the rider's switch (spec 029). */
+    @Inject
+    lateinit var crashReports: CrashReports
 
     override fun onCreate() {
         // Firebase from the build's settings instead of google-services.json (spec 020); none without them

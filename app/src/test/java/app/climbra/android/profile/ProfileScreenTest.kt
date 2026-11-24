@@ -133,6 +133,7 @@ class ProfileScreenTest {
         override fun openFeedback() { calls += "openFeedback" }
         override fun syncGarmin() { calls += "syncGarmin" }
         override fun openNotificationSettings() { calls += "openNotificationSettings" }
+        override fun setCrashReports(enabled: Boolean) { calls += "crashReports:$enabled" }
     }
 
     private val actions = Recorder()
@@ -606,6 +607,23 @@ class ProfileScreenTest {
         scrolled("account-notifications-state").assertTextContains("On:", substring = true)
         scrolled("account-notifications").performClick()
         assertEquals(listOf("openNotificationSettings"), actions.calls)
+    }
+
+    // Spec 029 AC5: the switch shows the setting and changes it; hidden without crash reports in the build
+    @Test
+    fun theCrashReportSwitch() {
+        var shown by mutableStateOf(false)
+        var state by mutableStateOf(ready)
+        compose.setContent {
+            ClimbraTheme(darkTheme = false) { ProfileScreen(state, polish, today, actions, crashReportsShown = shown) }
+        }
+        tag("account-crash-reports").assertDoesNotExist()
+
+        shown = true
+        scrolled("account-crash-reports").assertIsOn().performClick()
+        state = ready.copy(crashReports = false)
+        tag("account-crash-reports").assertIsOff().performClick()
+        assertEquals(listOf("crashReports:false", "crashReports:true"), actions.calls)
     }
 
     // Spec 011 AC1, AC2: only an admin sees the Garmin sync; it waits while it runs

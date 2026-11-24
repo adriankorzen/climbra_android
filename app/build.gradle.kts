@@ -1,3 +1,6 @@
+import com.android.build.api.artifact.SingleArtifact
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
+import com.google.firebase.crashlytics.buildtools.gradle.tasks.InjectMappingFileIdTask
 import java.util.Properties
 
 plugins {
@@ -6,6 +9,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.firebase.crashlytics)
 }
 
 /** Developer overrides from local.properties (not committed), e.g. `climbra.apiBaseUrl` or the Google client id. */
@@ -26,6 +30,13 @@ val appVersion = appVersion(
         isIgnoreExitValue = true
     }.standardOutput.asText.orNull,
 )
+
+/**
+ * The Firebase project of the push notifications and the crash reports (specs 020, 029, cyclingapp spec 056), set up
+ * in code instead of google-services.json; without all four there is no Firebase, no notification and no crash report.
+ */
+val firebase = listOf("appId", "apiKey", "projectId", "senderId").associateWith { setting("climbra.firebase.$it", "") }
+val firebaseEnabled = firebase.values.all { it.isNotBlank() }
 
 /**
  * A release signing setting (spec 017): `climbra.release.<name>` in local.properties, or `CLIMBRA_RELEASE_<NAME>` in
@@ -57,14 +68,11 @@ android {
         buildConfigField("String", "GOOGLE_SERVER_CLIENT_ID", googleClientId.quoted())
         buildConfigField("boolean", "GOOGLE_LOGIN_ENABLED", googleClientId.isNotBlank().toString())
 
-        // The Firebase project of the push notifications (spec 020, cyclingapp spec 056), set up in code instead of
-        // google-services.json; without all four there is no Firebase and no notification
-        val firebase = listOf("appId", "apiKey", "projectId", "senderId").associateWith { setting("climbra.firebase.$it", "") }
         buildConfigField("String", "FIREBASE_APP_ID", firebase.getValue("appId").quoted())
         buildConfigField("String", "FIREBASE_API_KEY", firebase.getValue("apiKey").quoted())
         buildConfigField("String", "FIREBASE_PROJECT_ID", firebase.getValue("projectId").quoted())
         buildConfigField("String", "FIREBASE_SENDER_ID", firebase.getValue("senderId").quoted())
-        buildConfigField("boolean", "PUSH_ENABLED", firebase.values.all { it.isNotBlank() }.toString())
+        buildConfigField("boolean", "PUSH_ENABLED", firebaseEnabled.toString())
     }
 
     // Without the settings the release build stays unsigned, so a fresh clone and CI on a pull request still build
@@ -86,11 +94,18 @@ android {
             // pages): localhost is not "local network", which Android 17 apps may not reach without a permission
             buildConfigField("String", "API_BASE_URL", setting("climbra.apiBaseUrl", "http://localhost:8080").quoted())
             buildConfigField("String", "WEB_BASE_URL", setting("climbra.webBaseUrl", "http://localhost:4200").quoted())
+            // Crash reports only from release builds (spec 029)
+            buildConfigField("boolean", "CRASH_REPORTS_ENABLED", "false")
         }
         release {
             buildConfigField("String", "API_BASE_URL", "https://climbra.app".quoted())
             buildConfigField("String", "WEB_BASE_URL", "https://climbra.app".quoted())
+            buildConfigField("boolean", "CRASH_REPORTS_ENABLED", firebaseEnabled.toString())
             signingConfig = signingConfigs.findByName("release")
+            // The plugin's own upload needs the google-services plugin: uploadCrashlyticsMappingRelease does it
+            (this as ExtensionAware).extensions.configure<CrashlyticsExtension> {
+                mappingFileUploadEnabled = false
+            }
             // R8 over the whole app (spec 017); the libraries' own consumer rules are enough so far
             optimization {
                 enable = true
@@ -116,6 +131,49 @@ android {
             isIncludeAndroidResources = true
             // android.util.Log and similar answer defaults in plain JVM tests
             isReturnDefaultValues = true
+        }
+    }
+}
+
+/*
+ * Crash reports (spec 029): the Crashlytics plugin injects the build and mapping file ids, but its upload of R8's
+ * mapping needs the google-services plugin, which the app does not use (spec 020). With the Firebase settings a release
+ * build gets a real mapping file id and uploadCrashlyticsMappingRelease sends the mapping through the Crashlytics
+ * buildtools' command line, with the same app id; without them the id stays blank and nothing is sent.
+ */
+val crashlyticsBuildtools: Configuration by configurations.creating
+
+tasks.withType<InjectMappingFileIdTask>().configureEach {
+    if (name.endsWith("Release")) useBlankMappingFileId.set(!firebaseEnabled)
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        if (!firebaseEnabled) return@onVariants
+        val mapping = variant.artifacts.get(SingleArtifact.OBFUSCATION_MAPPING_FILE)
+        val mappingFileId = layout.buildDirectory.file("crashlytics/${variant.name}/mappingFileId.txt")
+        val variantName = variant.name.replaceFirstChar { it.uppercase() }
+        val upload = tasks.register<JavaExec>("uploadCrashlyticsMapping$variantName") {
+            group = "Firebase Crashlytics"
+            description = "Uploads R8's mapping of the ${variant.name} build to Crashlytics."
+            classpath = crashlyticsBuildtools
+            mainClass.set("com.google.firebase.crashlytics.buildtools.Buildtools")
+            inputs.file(mapping)
+            inputs.file(mappingFileId)
+            val appId = firebase.getValue("appId")
+            val applicationId = variant.applicationId
+            argumentProviders.add(CommandLineArgumentProvider {
+                listOf(
+                    "-uploadMappingFile", mapping.get().asFile.absolutePath,
+                    "-mappingFileId", mappingFileId.get().asFile.readText().trim(),
+                    "-googleAppId", appId,
+                    "-androidApplicationId", applicationId.get(),
+                    "-obfuscatorName", "r8",
+                )
+            })
+        }
+        tasks.matching { it.name == "assemble$variantName" || it.name == "bundle$variantName" }.configureEach {
+            finalizedBy(upload)
         }
     }
 }
@@ -158,6 +216,7 @@ dependencies {
     implementation(libs.markdown.renderer.m3)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(libs.firebase.crashlytics)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.work.runtime)
@@ -174,6 +233,7 @@ dependencies {
     testImplementation(libs.androidx.work.testing)
 
     robolectricAndroidAll(libs.robolectric.android.all)
+    crashlyticsBuildtools(libs.firebase.crashlytics.buildtools)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
