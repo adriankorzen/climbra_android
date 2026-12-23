@@ -8,6 +8,7 @@ import app.climbra.android.rider.DataChanges
 import app.climbra.android.rider.RiderRepository
 import app.climbra.android.session.SessionRepository
 import app.climbra.android.session.SessionState
+import app.climbra.android.testing.FakeCrashReportSettings
 import app.climbra.android.testing.FakeThemeSettings
 import app.climbra.android.testing.TestBackend
 import app.climbra.android.testing.TestBackend.Companion.SESSION_COOKIE
@@ -49,6 +50,7 @@ class ProfileViewModelTest {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val changes = DataChanges()
     private val themes = FakeThemeSettings()
+    private val crashSettings = FakeCrashReportSettings()
     private val clock = Clock.fixed(Instant.parse("2026-11-12T10:00:00Z"), ZoneOffset.UTC)
     private lateinit var session: SessionRepository
 
@@ -76,6 +78,7 @@ class ProfileViewModelTest {
         session,
         changes,
         themes,
+        crashSettings,
         clock,
         backend.quotas(session, scope),
         sync,
@@ -723,6 +726,21 @@ class ProfileViewModelTest {
 
         assertEquals(ThemeMode.DARK, viewModel.state.first { it.theme == ThemeMode.DARK }.theme)
         assertEquals(ThemeMode.DARK, themes.mode.value)
+    }
+
+    // Spec 029 AC5
+    @Test
+    fun theCrashReportSwitchIsStored() = runTest(dispatcher) {
+        loggedIn()
+        withProfile()
+        val viewModel = viewModel()
+        viewModel.settled()
+        assertEquals(true, viewModel.state.value.crashReports)
+
+        viewModel.setCrashReports(false)
+
+        assertEquals(false, viewModel.state.first { !it.crashReports }.crashReports)
+        assertEquals(false, crashSettings.enabled.value)
     }
 
     // AC13

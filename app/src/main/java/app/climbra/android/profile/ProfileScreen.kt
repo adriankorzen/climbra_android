@@ -92,6 +92,7 @@ interface ProfileActions {
     fun openSharedLinks() {}
     fun syncGarmin() {}
     fun openNotificationSettings() {}
+    fun setCrashReports(enabled: Boolean) {}
 }
 
 @Composable
@@ -150,6 +151,7 @@ fun ProfileRoute(
             override fun openSharedLinks() = onOpenSharedLinks()
             override fun syncGarmin() = viewModel.syncGarmin()
             override fun openNotificationSettings() = openAppNotificationSettings(context)
+            override fun setCrashReports(enabled: Boolean) = viewModel.setCrashReports(enabled)
         }
     }
     ProfileScreen(
@@ -158,6 +160,7 @@ fun ProfileRoute(
         today = viewModel.today(),
         actions = actions,
         notificationsOn = notificationsOn.takeIf { config.pushEnabled },
+        crashReportsShown = config.crashReportsEnabled,
     )
 }
 
@@ -171,6 +174,8 @@ fun ProfileScreen(
     actions: ProfileActions,
     /** The notifications are on (spec 020); `null` hides the row (no Firebase in the build). */
     notificationsOn: Boolean? = null,
+    /** The build sends crash reports (spec 029): the profile shows their switch. */
+    crashReportsShown: Boolean = false,
 ) {
     val snackbar = remember { SnackbarHostState() }
     val message = state.message?.resolve()
@@ -216,7 +221,7 @@ fun ProfileScreen(
                         GarminCard(state, fmt, actions)
                     }
                     GarminSyncCard(state, actions)
-                    AccountCard(state, fmt, actions, notificationsOn)
+                    AccountCard(state, fmt, actions, notificationsOn, crashReportsShown)
                     OutlinedButton(onClick = actions::logout, modifier = Modifier.testTag("profile-logout")) {
                         Icon(painterResource(R.drawable.ic_logout), contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(R.string.logout), modifier = Modifier.padding(start = 8.dp))

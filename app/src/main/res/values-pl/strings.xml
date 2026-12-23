@@ -848,6 +848,9 @@
     <string name="push_profile_on">Włączone: aplikacja powie Ci, gdy trener odpowie albo import się zakończy.</string>
     <string name="push_profile_off">Wyłączone: włącz je w ustawieniach systemu, aby wiedzieć, kiedy trener odpowie.</string>
     <string name="push_profile_open">Ustawienia powiadomień</string>
+    <!-- Spec 029: raporty awarii -->
+    <string name="crash_reports_title">Wysyłaj raporty awarii</string>
+    <string name="crash_reports_text">Raporty awarii aplikacji, bez danych konta i treningów, pomagają je naprawiać.</string>
 
     <string name="feedback_title">Wyślij zgłoszenie</string>
     <string name="feedback_open">Wyślij zgłoszenie</string>

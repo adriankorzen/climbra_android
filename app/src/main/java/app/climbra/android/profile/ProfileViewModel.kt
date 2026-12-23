@@ -6,6 +6,7 @@ import app.climbra.android.R
 import app.climbra.android.data.api.AccountResponse
 import app.climbra.android.data.api.AutoSyncRequest
 import app.climbra.android.coach.CoachQuotaRepository
+import app.climbra.android.crash.CrashReportSettings
 import app.climbra.android.data.api.CoachQuota
 import app.climbra.android.data.api.GarminConnection
 import app.climbra.android.data.api.GarminStatus
@@ -76,6 +77,8 @@ data class ProfileUiState(
     /** The admin's Garmin sync runs (spec 011). */
     val garminSyncing: Boolean = false,
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    /** The "Send crash reports" switch (spec 029, a setting of the device). */
+    val crashReports: Boolean = true,
     val thresholds: Section<List<ThresholdEntry>> = Section(),
     val zones: Section<Zones> = Section(),
     val intervals: Section<IntervalsConnection> = Section(),
@@ -115,6 +118,7 @@ class ProfileViewModel @Inject constructor(
     private val session: SessionRepository,
     private val changes: DataChanges,
     private val themeSettings: ThemeSettings,
+    private val crashReportSettings: CrashReportSettings,
     private val clock: Clock,
     private val quotas: CoachQuotaRepository,
     private val sync: IntervalsSync,
@@ -142,6 +146,9 @@ class ProfileViewModel @Inject constructor(
         }
         viewModelScope.launch {
             themeSettings.mode.collect { mode -> mutableState.update { it.copy(theme = mode) } }
+        }
+        viewModelScope.launch {
+            crashReportSettings.enabled.collect { enabled -> mutableState.update { it.copy(crashReports = enabled) } }
         }
         viewModelScope.launch {
             garminSync.running.collect { running -> mutableState.update { it.copy(garminSyncing = running) } }
@@ -601,6 +608,11 @@ class ProfileViewModel @Inject constructor(
 
     fun setTheme(mode: ThemeMode) {
         viewModelScope.launch { themeSettings.setMode(mode) }
+    }
+
+    /** Spec 029: [app.climbra.android.crash.CrashReports] applies it to Crashlytics at once. */
+    fun setCrashReports(enabled: Boolean) {
+        viewModelScope.launch { crashReportSettings.setEnabled(enabled) }
     }
 
     // Account

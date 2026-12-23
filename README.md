@@ -36,6 +36,7 @@ Built spec first: see [`specs/`](specs) and [`CLAUDE.md`](CLAUDE.md).
 | [026](specs/026-power-curve.md) | Power curve (cyclingapp spec 061): the best power over durations (1 s – 5 h, logarithmic axis) of 28 days, 90 days, 1 year or all rides against the period before, a tap on the chart shows a duration's figures; the key durations (5 s, 1, 5, 20, 60 min) with W/kg, the backend's change and the ride. Opened from a dashboard card (the 90 days' bests) and the training log's top bar; read offline |
 | [027](specs/027-home-screen-widget.md) | Home screen widget "Climbra – today" (Glance, from 2 × 1 cells): today's planned workout (title, duration, TSS, status; rest day or none) and the form (CTL, TSB with its range and color), all the backend's figures. A tap on the workout opens it in the calendar, elsewhere the dashboard. Refreshes every hour, after midnight, when the app goes to the background, after a change of the rides, a login or logout, and with its refresh button; saved answers offline; nothing of the account after a logout |
 | [028](specs/028-sharing-rides-and-weeks.md) | Sharing (cyclingapp spec 062): "Share" on the ride detail and in the calendar's week view opens a sheet with "Hide power in watts" / "Hide heart rate" and two actions — an image (a 1080 × 1350 PNG summary with the figures and a chart, drawn on the device from the backend's data, also offline) or a public link (`climbra.app/s/…`, 15 days, not named) through the system's share sheet. Profile → Shared links lists the active links and revokes them |
+| [029](specs/029-crash-reports.md) | Crash reports (Firebase Crashlytics): crashes and ANRs of release builds with the `climbra.firebase.*` settings, without the account or any training data; the release build uploads R8's mapping. Profile → "Send crash reports" (on by default, a setting of the device) turns them off and deletes the unsent ones. The privacy policy names them (cyclingapp spec 063) |
 
 Registration and the password reset request are the app's screens (spec 013, Turnstile in a WebView); the links in their emails open the app (spec 021) once `climbra.app` lists the app's signing certificate, else the web pages.
 
@@ -69,7 +70,7 @@ Optional settings in `local.properties` (not committed):
 | `climbra.apiBaseUrl` | Backend of debug builds, default `http://localhost:8080` |
 | `climbra.webBaseUrl` | Web pages of debug builds (register, password reset, terms), default `http://localhost:4200` |
 | `climbra.googleServerClientId` | The backend's Google OAuth **web** client id; without it the Google button is hidden. Google login also needs an OAuth client of type Android (package `app.climbra.android` + the signing key's SHA-1 from `./gradlew signingReport`) in the same Google Cloud project, and the backend with cyclingapp spec 050 |
-| `climbra.firebase.appId`, `climbra.firebase.apiKey`, `climbra.firebase.projectId`, `climbra.firebase.senderId` | The Firebase project of the push notifications (spec 020): from the Android app `app.climbra.android` in the Firebase console (*Project settings*, or its `google-services.json`: `mobilesdk_app_id`, `current_key`, `project_id`, `project_number`). Without all four there is no Firebase and no notification; the backend needs the same project's service account (cyclingapp `deploy/README.md`) |
+| `climbra.firebase.appId`, `climbra.firebase.apiKey`, `climbra.firebase.projectId`, `climbra.firebase.senderId` | The Firebase project of the push notifications and the crash reports (specs 020, 029): from the Android app `app.climbra.android` in the Firebase console (*Project settings*, or its `google-services.json`: `mobilesdk_app_id`, `current_key`, `project_id`, `project_number`). Without all four there is no Firebase, no notification and no crash report; the backend needs the same project's service account (cyclingapp `deploy/README.md`) |
 
 ## Tests
 
@@ -104,8 +105,11 @@ signed APK and AAB and attaches them, with `mapping.txt`, to a GitHub Release. I
 `CLIMBRA_RELEASE_KEYSTORE_BASE64` (the keystore file in base64), `CLIMBRA_RELEASE_STORE_PASSWORD`,
 `CLIMBRA_RELEASE_KEY_ALIAS` and `CLIMBRA_RELEASE_KEY_PASSWORD`, and optionally the variables
 `CLIMBRA_GOOGLE_SERVER_CLIENT_ID` (Google login), `CLIMBRA_FIREBASE_APP_ID`, `CLIMBRA_FIREBASE_API_KEY`,
-`CLIMBRA_FIREBASE_PROJECT_ID` and `CLIMBRA_FIREBASE_SENDER_ID` (push notifications) and `CLIMBRA_RELEASE_CERT_SHA256` (the certificate the APK must be
+`CLIMBRA_FIREBASE_PROJECT_ID` and `CLIMBRA_FIREBASE_SENDER_ID` (push notifications and crash reports) and `CLIMBRA_RELEASE_CERT_SHA256` (the certificate the APK must be
 signed with). Google login in a release build also needs an Android OAuth client with the release key's SHA-1.
+With the Firebase settings a release build (also a local one) uploads R8's mapping to Crashlytics
+(`uploadCrashlyticsMappingRelease` after `assembleRelease` / `bundleRelease`, spec 029): Crashlytics must be enabled in the
+Firebase console, and the build fails when the upload does.
 
 Keep the keystore and its passwords safe outside the repository: an app signed with a lost key cannot be updated.
 
