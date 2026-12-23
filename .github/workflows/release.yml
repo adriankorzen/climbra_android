@@ -30,6 +30,10 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           echo "CLIMBRA_RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
+      # Maven Central limits GitHub's shared runners (429), so this download is tried several times
+      - name: Robolectric's Android image
+        run: .github/fetch-robolectric-jars.sh
+
       - name: Tests
         run: ./gradlew testDebugUnitTest
 
