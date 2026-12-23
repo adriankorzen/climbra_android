@@ -25,10 +25,6 @@ jobs:
       - name: Version tests (buildSrc)
         run: ./gradlew :buildSrc:test
 
-      # Maven Central limits GitHub's shared runners (429), so this download is tried several times
-      - name: Robolectric's Android image
-        run: .github/fetch-robolectric-jars.sh
-
       - name: Unit and Compose tests
         run: ./gradlew testDebugUnitTest
 
