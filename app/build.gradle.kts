@@ -2,6 +2,7 @@ import com.android.build.api.artifact.SingleArtifact
 import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import com.google.firebase.crashlytics.buildtools.gradle.tasks.InjectMappingFileIdTask
 import java.util.Properties
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     alias(libs.plugins.android.application)
@@ -131,6 +132,8 @@ android {
             isIncludeAndroidResources = true
             // android.util.Log and similar answer defaults in plain JVM tests
             isReturnDefaultValues = true
+            // The message and stack trace in the log: CI's report is only an artifact
+            all { it.testLogging.exceptionFormat = TestExceptionFormat.FULL }
         }
     }
 }
